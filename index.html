@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30 Days: No More Wasted Days</title>
+<style>
+:root{--bg:#0B0D10;--card:#15191F;--o:#FF8A24;--g:#F5C451;--t:#f4f5f7;--m:#a4abb6;--r:#ef5350;--ok:#3ecf7a;--l:#2a3039;color-scheme:dark}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--t);font:15px/1.5 system-ui,Roboto,sans-serif;padding-bottom:30px}
+main,header{max-width:900px;margin:auto;padding:14px}h1{font-size:clamp(22px,6vw,36px);font-weight:800}h2{font-size:19px;margin:20px 0 8px;color:var(--g)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px;border-bottom:1px solid var(--l)}
+button,input,select,textarea{font:inherit;color:var(--t);background:#0f1217;border:1px solid var(--l);border-radius:8px;padding:9px;min-width:0}
+button{cursor:pointer;white-space:nowrap;transition:.2s}button:hover{border-color:var(--o)}.on,.pri{background:var(--o);color:#111;border-color:var(--o);font-weight:700}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}textarea{width:100%;min-height:70px}label{display:block;color:var(--m);font-size:13px}label>input:not([type=checkbox]),label>select{width:100%;color:var(--t)}
+:focus-visible{outline:2px solid var(--g)}.c{background:var(--card);border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 6px 18px #0007}
+.gr{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.s b{display:block;font-size:24px}.s{background:var(--card);border-radius:12px;padding:10px;color:var(--m)}.s b{color:var(--t)}
+.hero{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}.num{font-size:clamp(90px,28vw,160px);font-weight:900;line-height:1;color:var(--o);animation:pop .7s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ring{width:130px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--o) calc(var(--p)*1%),var(--l) 0);display:grid;place-items:center}.ring span{width:104px;height:104px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:25px;font-weight:800}
+.bar{height:9px;background:var(--l);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--o);transition:width .5s}
+.cal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.cal button{padding:10px 2px}
+.green{background:#17663c}.yellow{background:#806516}.red{background:#7e2a29}.gray{background:#2a3039}
+.ch{display:flex;gap:2px;align-items:flex-end;height:100px}.ch i{flex:1;background:linear-gradient(var(--g),var(--o));min-height:2px;border-radius:3px 3px 0 0}
+.tl{display:flex;height:26px;border-radius:7px;overflow:hidden;background:var(--l)}table{width:100%;border-collapse:collapse}td,th{padding:5px 3px;border-bottom:1px solid var(--l);text-align:left}
+.q{font-size:18px;text-align:center;color:var(--g);margin:24px 8px}
+</style></head><body>
+<nav id="nav"></nav><header id="head"></header><main><div id="live"></div><div id="form"></div></main>
+<script>
+"use strict";
+const KEY="days30v1",$=id=>document.getElementById(id);
+const HAB=["Wake up on time","Exercise","Read books","Learn a new skill","Work on my main goal","Avoid unnecessary scrolling","Sleep on time"];
+const EXR=["Beam exercise","Pull-ups","Push-ups","Squats","Walking","Running"];
+const CATS=["Sleep","Job","Personal work","Exercise","Reading","Learning","Sports","Entertainment","Social media","Other activities"];
+const COL=["#5c6bc0","#FF8A24","#F5C451","#3ecf7a","#26c6da","#ab47bc","#8bc34a","#ec407a","#ef5350","#90a4ae"];
+/* activity type -> 24h category */
+const TYPES={"Job work":1,"Freelancing":2,"Business development":2,"Digital marketing practice":2,"Other productive":2,"Skill development":5,"Exercise":3,"Reading":4,"Learning":5,"Sports":6,"Entertainment":7,"Social media":8,"Other":9};
+const WORK=["Job work","Freelancing","Business development","Digital marketing practice","Other productive","Skill development"];
+const Q=["What did I do today?","What productive work did I complete?","What did I do for my main life goal?","How much time did I spend on meaningful work?","What did I waste time on?","What mistakes did I make today?","What did I learn today?","What will I improve tomorrow?"];
+
+/* ---------- storage and dates ---------- */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}`;
+const today=()=>iso(new Date());
+const utc=s=>{const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)};
+const add=(s,n)=>new Date(utc(s)+n*864e5).toISOString().slice(0,10);
+const diff=(a,b)=>Math.round((utc(b)-utc(a))/864e5);
+const fresh=()=>({start:today(),goals:[],habits:HAB.map((n,i)=>({id:"h"+i,n})),routine:EXR.map(n=>({n})),settings:{goalHours:4},days:{}});
+let S=fresh(),view="Dashboard",sel=today();
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.days)S={...S,...x}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert("Could not save. Browser storage is full or blocked. Export your data now.")}}
+const get=(o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
+function set(p,v){const k=p.split(".");let o=S;k.slice(0,-1).forEach((x,i)=>{o[x]??=/^\d+$/.test(k[i+1])?[]:{};o=o[x]});o[k.at(-1)]=v;save()}
+
+/* ---------- calculations ---------- */
+const N=v=>Math.max(0,+v||0),sum=(a,f)=>(a||[]).reduce((t,x)=>t+f(x),0),h=m=>(m/60).toFixed(1)+"h";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const mins=(a,b)=>{if(!a||!b)return 0;const f=x=>+x.slice(0,2)*60+ +x.slice(3);return(f(b)-f(a)+1440)%1440};
+/* each clock minute is claimed once, so overlaps are never double counted */
+function claim(set,a,b){const n=mins(a,b),s=a?+a.slice(0,2)*60+ +a.slice(3):0;let c=0;for(let i=0;i<n;i++){const m=(s+i)%1440;if(!set.has(m)){set.add(m);c++}}return c}
+function stats(date){
+ const d=S.days[date]||{},used=new Set,cat=CATS.map(()=>0),work=new Set,goal=new Set;
+ const sl=d.sleep||{},sleep=mins(sl.bed,sl.wake);cat[0]=claim(used,sl.bed,sl.wake);
+ (d.time||[]).forEach(e=>{const t=e.type||"Job work";cat[TYPES[t]??9]+=claim(used,e.s,e.e);if(WORK.includes(t))claim(work,e.s,e.e);if(e.goal)claim(goal,e.s,e.e)});
+ const ex=(d.ex||[]).filter(e=>e.done),exMin=sum(ex,e=>N(e.min)),readMin=sum(d.books,b=>N(b.min)),spMin=sum(d.sports,s=>N(s.min));
+ /* tracker minutes without clock times are added only up to the free time */
+ [[3,exMin],[4,readMin],[6,spMin]].forEach(([i,m])=>{const free=1440-sum(cat,x=>x);cat[i]+=Math.max(0,Math.min(m-cat[i],free))});
+ const reps=re=>sum(ex.filter(e=>re.test(e.n||"")),e=>N(e.reps)*Math.max(1,N(e.sets)));
+ const tasks=d.tasks||[],done=tasks.filter(t=>t.d).length,sc=d.score||{};
+ const goalH=sc.goalH>""?N(sc.goalH):goal.size/60;
+ const learn=sc.learn>""?N(sc.learn):cat[5]+cat[4];
+ const phys=sc.phys>""?N(sc.phys):cat[3]+cat[6];
+ const parts=[Math.min(goalH/(N(S.settings.goalHours)||4),1)*40,tasks.length?done/tasks.length*25:0,Math.min(learn/60,1)*15,Math.min(phys/30,1)*10,Math.min(N(sc.disc),10)];
+ const rec=Object.values(d.j||{}).some(v=>v.trim())||tasks.length>0||Object.values(d.habits||{}).some(Boolean)||Object.values(d.goalLog||{}).some(Boolean)||Object.values(sc).some(v=>v>"")||used.size>0||ex.length>0||(d.books||[]).length>0||(d.sports||[]).length>0;
+ return{d,rec,parts,score:Math.round(sum(parts,x=>x)),done,total:tasks.length,goalH,sleep,cat,workMin:work.size,exMin,sessions:ex.length,reps:reps(/./),push:reps(/push/i),pull:reps(/pull/i),beam:reps(/beam/i),readMin,pages:sum(d.books,b=>N(b.pages)),spMin,ent:cat[7],social:cat[8],learnMin:cat[5]};
+}
+const level=s=>s>=85?"Outstanding":s>=70?"Productive":s>=40?"Average":"Needs work";
+const color=date=>{const s=stats(date);if(s.rec)return s.score>=70?"green":s.score>=40?"yellow":"red";return date<today()?"red":"gray"};
+const dates=()=>Array.from({length:30},(_,i)=>add(S.start,i));
+const bars=(a,max)=>`<div class="ch">${a.map((v,i)=>`<i style="height:${v/(max||Math.max(...a,1))*100}%" title="Day ${i+1}: ${Math.round(v)}"></i>`).join("")}</div>`;
+const card=(t,b)=>`${t?`<h2>${t}</h2>`:""}<div class="c">${b}</div>`;
+const tiles=a=>`<div class="gr">${a.map(([k,v])=>`<div class="s">${k}<b>${v}</b></div>`).join("")}</div>`;
+
+/* ---------- comparison and reports ---------- */
+function compare(){
+ const a=stats(add(sel,-1)),b=stats(sel);
+ const rows=[["Productivity score","score"],["Completed tasks","done"],["Goal hours","goalH"],["Work hours","workMin",h],["Exercise","exMin",h],["Reading","readMin",h],["Pages","pages"],["Sleep","sleep",h],["Sports","spMin",h],["Entertainment","ent",h,1],["Social media","social",h,1]];
+ let verdict=`<p><b>Incomplete record.</b> Both days need entries before they can be compared.</p>`;
+ if(a.rec&&b.rec){const p=b.score-a.score,[c,t,msg]=p>0?["green","BETTER THAN YESTERDAY","You moved forward. Keep the promise going."]:p<0?["red","WORSE THAN YESTERDAY","One weak day is a signal. Pick one task and finish it now."]:["yellow","SAME AS YESTERDAY","Steady. Add one small improvement."];
+  verdict=`<p class="c ${c}"><b>${t}</b><br>${p>0?"+":""}${p} points${a.score?` (${(p/a.score*100).toFixed(0)}%)`:""}<br>${msg}</p>`}
+ const f=(s,k,g)=>!s.rec?"No record":g?g(s[k]):Math.round(s[k]*10)/10;
+ return verdict+`<table><tr><th>Area<th>Previous day<th>This day<th>Trend</tr>${rows.map(([n,k,g,low])=>{const x=(b[k]-a[k])*(low?-1:1);return`<tr><td>${n}<td>${f(a,k,g)}<td>${f(b,k,g)}<td>${!a.rec||!b.rec||k=="sleep"?"–":x>0?"▲ Improved":x<0?"▼ Declined":"Same"}`}).join("")}</table>`;
+}
+function report(){
+ const all=dates().map((x,i)=>({x,i,...stats(x)})),R=all.filter(s=>s.rec);
+ const avg=a=>a.length?sum(a,s=>s.score)/a.length:null;
+ const best=(a,f)=>{const b=[...a].sort((p,q)=>f(q)-f(p))[0];return b&&f(b)>0?`Day ${b.i+1}`:"–"};
+ let prev=null,w="";
+ [0,7,14,21,28].forEach((s,n)=>{const r=all.slice(s,s+(n<4?7:2)).filter(x=>x.rec),v=avg(r),low=[...r].sort((a,b)=>a.score-b.score)[0];
+  w+=card(n<4?`Week ${n+1}`:"Days 29–30",r.length?tiles([["Average score",v.toFixed(0)],["Tasks done",sum(r,x=>x.done)],["Goal hours",sum(r,x=>x.goalH).toFixed(1)],["Best day",best(r,x=>x.score)],["Weakest day","Day "+(low.i+1)],["Improvement",prev?((v-prev)/prev*100).toFixed(0)+"%":"–"]]):"No records yet.");if(v!=null)prev=v});
+ const half=Math.floor(R.length/2),a=avg(R.slice(0,half)),b=avg(R.slice(-half));
+ const books=new Set(R.flatMap(s=>(s.d.books||[]).map(k=>(k.name||"").trim().toLowerCase()).filter(Boolean))).size;
+ const T=k=>sum(R,s=>s[k]);
+ return card("Daily scores",bars(all.map(s=>s.rec?s.score:0),100))+w+card("30-day lifestyle report"+(diff(S.start,today())<29?" (so far)":""),tiles([["Work",h(T("workMin"))],["Goal hours",T("goalH").toFixed(1)],["Exercise sessions",T("sessions")],["Push-ups",T("push")],["Pull-ups",T("pull")],["Beam reps",T("beam")],["Reading",h(T("readMin"))],["Books",books],["Pages",T("pages")],["Average sleep",h(T("sleep")/(R.filter(s=>s.sleep).length||1))],["Sports",h(T("spMin"))],["Most productive",best(R,s=>s.score)],["Best fitness",best(R,s=>s.exMin+s.reps/10)],["Best reading",best(R,s=>s.pages+s.readMin/10)],["Overall change",half&&a?((b-a)/a*100).toFixed(0)+"%":"–"]]));
+}
+
+/* ---------- form builders ---------- */
+function input(p,label,type="text",opts){
+ const v=get(S,p);
+ if(type=="area")return`<label>${label}<textarea data-p="${p}">${esc(v)}</textarea></label>`;
+ if(type=="check")return`<label><input type="checkbox" data-p="${p}" ${v?"checked":""}> ${label}</label>`;
+ if(type=="select")return`<label>${label}<select data-p="${p}">${opts.map(o=>`<option ${o==v?"selected":""}>${o}</option>`).join("")}</select></label>`;
+ return`<label>${label}<input type="${type}" ${type=="number"?'min="0" inputmode="decimal"':""} data-p="${p}" value="${esc(v)}"></label>`;
+}
+/* one editable list powers goals, tasks, exercises, time, books and sports */
+function list(path,title,fields,addLabel){
+ return`<h2>${title}</h2>${(get(S,path)||[]).map((_,i)=>`<div class="c"><div class="gr">${fields.map(f=>input(`${path}.${i}.${f[0]}`,...f.slice(1))).join("")}</div><button data-del="${path}" data-i="${i}">Delete</button></div>`).join("")}<button class="pri" data-add="${path}">${addLabel}</button>`;
+}
+const P=()=>"days."+sel+".";
+
+/* ---------- views: [live summary, editable form] ---------- */
+const V={
+Dashboard(){const t=today(),el=diff(S.start,t)+1,day=Math.min(30,Math.max(0,el)),past=dates().filter(x=>x<=t),done=past.filter(x=>stats(x).rec).length,miss=past.filter(x=>x<t&&!stats(x).rec).length,pct=Math.round(done/30*100);
+ return[`<div class="c hero"><div><div class="num">${String(day).padStart(2,0)}</div><b>DAY ${String(day).padStart(2,0)} / 30</b><br>${el<1?`Starts in ${1-el} day(s)`:el>30?"Challenge finished":`${30-day} days remaining`}</div><div class="ring" style="--p:${pct}"><span>${pct}%</span></div></div>`+tiles([["Today",new Date().toDateString()],["Completed days",done],["Missed days",miss],["Today’s score",stats(t).rec?stats(t).score:"Not recorded"]])+card("The 30-day journey",`<div class="cal">${dates().map((x,i)=>`<button class="${color(x)}" data-day="${x}" ${x>t?"disabled":""}>${i+1}</button>`).join("")}</div><p>Green productive, yellow average, red missed or unproductive, gray not recorded yet.</p>`)+card("Yesterday vs today",(sel=t,compare()))+`<p class="q">${["If you waste today, you cannot buy it back.","Discipline is doing what needs to be done, even when you don't feel like it.","Don't break the promise you made to yourself.","Your future is being built by what you do today."][new Date().getDate()%4]}</p><p class="q">30 days will pass anyway. The question is: Will you become a better version of yourself, or will you remain the same?</p>`,""]},
+Journal(){const s=stats(sel);return[card("Performance score",s.rec?`<div class="ring" style="--p:${s.score}"><span>${s.score}</span></div><b>${level(s.score)}</b><br>${["Goal work /40","Tasks /25","Learning /15","Physical /10","Discipline /10"].map((n,i)=>`${n}: ${Math.round(s.parts[i])}`).join("<br>")}`:"Nothing recorded for this day yet.")+card("Compared with the previous day",compare()),
+ card("Score inputs",`<p>Leave blank to calculate from your logs.</p><div class="gr">${input(P()+"score.goalH","Goal work hours","number")}${input(P()+"score.learn","Learning minutes","number")}${input(P()+"score.phys","Physical minutes","number")}${input(P()+"score.disc","Discipline and time management (0–10)","number")}</div>`)+card("Daily journal",Q.map((q,i)=>input(P()+"j.q"+i,q,"area")).join(""))]},
+Goals(){return["<h2>My life mission</h2>"+S.goals.map(g=>card("",`<b>${esc(g.name||"New goal")}</b> (${g.status||"Pending"})<div class="bar"><i style="width:${Math.min(100,N(g.progress))}%"></i></div>`)).join(""),
+ list("goals","Edit goals",[["name","Goal name"],["action","Daily action"],["progress","Progress %","number"],["status","Status","select",["Pending","Completed"]]],"Add goal")+card("What I did toward my goals",S.goals.map((g,i)=>{g.id||(g.id="g"+Date.now()+i,save());return input(P()+"goalLog."+g.id,esc(g.name||"Goal "+(i+1)),"area")}).join("")||"Add a goal first.")]},
+Tasks(){const s=stats(sel);return[card("Completion",`${s.done} completed, ${s.total-s.done} pending<div class="bar"><i style="width:${s.total?s.done/s.total*100:0}%"></i></div>`),list(P()+"tasks","Tasks",[["t","Task"],["p","Priority","select",["High","Medium","Low"]],["d","Completed","check"]],"Add task")]},
+Habits(){return[card("30-day habit completion %",bars(dates().map(x=>S.habits.length?S.habits.filter(a=>S.days[x]?.habits?.[a.id]).length/S.habits.length*100:0),100)),
+ card("Habits for this day",S.habits.map(a=>input(P()+"habits."+a.id,esc(a.n),"check")).join(""))+list("habits","Edit habit list",[["n","Habit name"]],"Add habit")]},
+Lifestyle(){const s=stats(sel),used=sum(s.cat,x=>x),p=P();
+ return[card("24-hour day",`<div class="tl">${s.cat.map((m,i)=>`<span style="width:${m/14.4}%;background:${COL[i]}" title="${CATS[i]}"></span>`).join("")}</div><table>${CATS.map((c,i)=>`<tr><td style="color:${COL[i]}">${c}<td>${h(s.cat[i])}`).join("")}</table><b>${h(used)} recorded, ${h(1440-used)} unrecorded</b>`)+card("Health and lifestyle report",tiles([["Exercise",h(s.exMin)],["Repetitions",s.reps],["Working",h(s.workMin)],["Reading",h(s.readMin)],["Pages",s.pages],["Sleep",h(s.sleep)],["Sports",h(s.spMin)],["Entertainment",h(s.ent)],["Social media",h(s.social)]]))+card("Compared with the previous day",compare()),
+ card("Sleep (enter on the day you wake up)",`<div class="gr">${input(p+"sleep.bed","Bedtime","time")}${input(p+"sleep.wake","Wake-up time","time")}${input(p+"sleep.q","Sleep quality","select",["","Good","Average","Poor"])}</div>`)
+ +list(p+"time","Work and activity log",[["type","Type","select",Object.keys(TYPES)],["label","Details"],["s","Start","time"],["e","End","time"],["goal","Main goal work","check"]],"Add activity")
+ +list(p+"ex","Fitness and exercise",[["n","Exercise"],["reps","Reps per set","number"],["sets","Sets","number"],["min","Minutes","number"],["done","Completed","check"]],"Add custom exercise")+` <button data-routine="1">Load my routine</button>`
+ +list(p+"books","Book reading",[["name","Book name"],["author","Author"],["pages","Pages read","number"],["min","Minutes","number"],["lesson","Main lesson","area"],["notes","Notes","area"]],"Add reading")
+ +list(p+"sports","Sports and recreation",[["n","Sport or game"],["min","Minutes","number"],["det","Details"]],"Add sport")
+ +list("routine","Edit my exercise routine",[["n","Exercise name"]],"Add to routine")
+ +card("30-day reading history",dates().flatMap((x,i)=>(S.days[x]?.books||[]).map(b=>`Day ${i+1}: ${esc(b.name)}, ${N(b.pages)} pages`)).join("<br>")||"No reading logged yet.")]},
+Report(){return[report(),""]},
+Settings(){return["",card("Challenge",input("start","Start date","date")+input("settings.goalHours","Daily goal-work target (hours) for full 40 points","number"))+card("Your data",`<p>Saved only in this browser. Export a backup often.</p><button class="pri" data-act="export">Export JSON</button> <label>Import JSON<input type="file" id="imp" accept=".json,application/json"></label><br><button data-act="reset">Reset challenge</button> <button data-act="clear">Clear all data</button>`)]}
+};
+
+/* ---------- render and events ---------- */
+function render(formToo=true){
+ if(view=="Dashboard")sel=today();
+ const[a,b]=V[view]();$("live").innerHTML=a;if(formToo)$("form").innerHTML=b;
+ $("nav").innerHTML=Object.keys(V).map(n=>`<button data-view="${n}" class="${n==view?"on":""}">${n}</button>`).join("");
+ const daily=["Journal","Goals","Tasks","Habits","Lifestyle"].includes(view);
+ if(formToo)$("head").innerHTML=`<h1>30 DAYS — NO MORE WASTED DAYS</h1><p>Your life is moving. Make every day count.</p>`+(daily?`<label>Day you are editing<input type="date" id="sel" value="${sel}" max="${today()}"></label>`:"");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const x=b.dataset;
+ if(x.view)view=x.view;else if(x.day){sel=x.day;view="Journal"}
+ else if(x.add){const a=get(S,x.add)||[],o={};if(x.add=="habits"){o.id="h"+Date.now();o.n="New habit"}if(x.add.endsWith("tasks")){o.t="";o.p="Medium"}set(x.add,[...a,o])}
+ else if(x.del){if(!confirm("Delete this item?"))return;get(S,x.del).splice(+x.i,1);save()}
+ else if(x.routine){const a=get(S,P()+"ex")||[];set(P()+"ex",[...a,...S.routine.filter(r=>!a.some(z=>z.n==r.n)).map(r=>({n:r.n}))])}
+ else if(x.act=="export"){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));l.download="30-days-backup-"+today()+".json";l.click();return}
+ else if(x.act=="reset"){if(!confirm("Reset the challenge? Daily records are erased and the start date becomes today. Goals and habits stay."))return;S.days={};S.start=today();save()}
+ else if(x.act=="clear"){if(!confirm("Permanently clear ALL data?"))return;S=fresh();save()}
+ else return;
+ render();if(x.view||x.day)scrollTo(0,0)});
+document.addEventListener("input",e=>{const t=e.target,p=t.dataset.p;if(!p||p=="start")return;set(p,t.type=="checkbox"?t.checked:t.value);render(false)});
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.id=="sel"){if(t.value&&t.value<=today())sel=t.value;render()}
+ else if(t.dataset.p=="start"){if(t.value){set("start",t.value);render()}}
+ else if(t.id=="imp"&&t.files[0])t.files[0].text().then(s=>{const x=JSON.parse(s);if(!x||typeof x.days!="object"||!/^\d{4}-\d\d-\d\d$/.test(x.start)||![x.goals,x.habits,x.routine].every(Array.isArray))throw 0;if(!confirm("Replace current data with this backup?"))return;S={...fresh(),...x};save();render();alert("Backup imported.")}).catch(()=>alert("That file is not a valid backup from this app."))});
+/* roll over to the new date if the app stays open past midnight */
+let last=today();setInterval(()=>{if(today()!=last){last=sel=today();render()}},60000);
+render();
+</script></body></html>
